@@ -13,6 +13,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.setSize(PLAYER.BODY_WIDTH, this.height);
 
         this.isDucking = false;
+        this.jumping = false;
+        this.pose = null;
     }
 
     jump() {
@@ -20,17 +22,34 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             return false;
         }
 
+        this.jumping = true;
         this.setVelocityY(PLAYER.JUMP_VELOCITY);
         return true;
     }
 
     setDucking(value) {
-        if (value === this.isDucking) {
+        if (this.body.blocked.down) {
+            this.jumping = false;
+        }
+
+        const texture = this.jumping
+            ? 'erythrocyte_jump'
+            : value
+                ? 'erythrocyte_duck'
+                : 'erythrocyte';
+
+        const pose = `${texture}:${value ? 'duck' : 'stand'}`;
+
+        if (pose === this.pose) {
             return;
         }
 
+        this.pose = pose;
         this.isDucking = value;
-        this.setTexture(value ? 'erythrocyte_duck' : 'erythrocyte');
+
+        if (this.texture.key !== texture) {
+            this.setTexture(texture);
+        }
 
         const bodyHeight = value ? PLAYER.DUCK_BODY_HEIGHT : this.height;
 

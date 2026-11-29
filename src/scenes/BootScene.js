@@ -12,6 +12,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('heart', '/assets/heart.png');
     this.load.image('erythrocyte', '/assets/erythrocyte.png');
     this.load.image('erythrocyte_duck', '/assets/erythrocyte_duck.png');
+    this.load.image('erythrocyte_jump', '/assets/erythrocyte_jump.png');
     this.load.image('oxygen', '/assets/oxygen.png');
     this.load.image('glucose', '/assets/glucose.png');
     this.load.image('atheroma', '/assets/atheroma.png');

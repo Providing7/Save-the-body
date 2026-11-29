@@ -15,9 +15,9 @@ export const PLAYER = {
 };
 
 export const SPEED = {
-  BASE: 120,
-  MAX: 200,
-  RAMP_DISTANCE: 1200,
+  BASE: 160,
+  MAX: 380,
+  ACCELERATION: 3.5,
 };
 
 export const OXYGEN = {
@@ -52,6 +52,7 @@ export const DAMAGE = {
 export const SCORE = {
   OXYGEN: 50,
   GLUCOSE: 200,
+  DISTANCE_COEFFICIENT: 0.025,
 };
 
 export const GLUCOSE_BOOST = {
@@ -60,8 +61,6 @@ export const GLUCOSE_BOOST = {
 };
 
 export const SPAWN = {
-  OBSTACLE_START_MS: 2000,
-  OBSTACLE_MIN_MS: 1600,
   COLLECTIBLE_START_MS: 1400,
   COLLECTIBLE_MIN_MS: 800,
   RAMP_DISTANCE: 2000,
@@ -73,7 +72,6 @@ export const ITEM_SPAWN = {
 
 export const OBSTACLE_SPAWN = {
   CLOT_CHANCE: 0.3,
-  PATHOGEN_CHANCE: 0.25,
 };
 
 export const OBSTACLES = {
@@ -84,6 +82,25 @@ export const OBSTACLES = {
 
 export const OBSTACLE_BODY = {
   WIDTH_FACTOR: 0.7,
+};
+
+export const OBSTACLE_GAP = {
+  BASE: 120,
+  SPEED_FACTOR: 1.1,
+  MAX_EXTRA: 180,
+  START_GAP: 220,
+};
+
+export const OBSTACLE_TIERS = {
+  GROUP_SPEED: 220,
+  AERIAL_SPEED: 290,
+  GROUP_CHANCE: 0.45,
+  AERIAL_CHANCE: 0.35,
+  GROUP_MAX_COUNT: 3,
+  GROUP_SPACING: 38,
+  // Faixa segura: precisa atingir o jogador em pé (topo 359) e passar
+  // sob o agachado (topo 386). Corpo do patógeno tem 69 px de altura.
+  AERIAL_Y: [330, 338, 346],
 };
 
 export const HIT_INVULNERABILITY_MS = 800;

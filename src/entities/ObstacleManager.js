@@ -2,63 +2,97 @@ import Phaser from 'phaser';
 import {
     OBSTACLES,
     OBSTACLE_BODY,
+    OBSTACLE_GAP,
     OBSTACLE_SPAWN,
-    SPAWN,
+    OBSTACLE_TIERS,
 } from '../config/constants.js';
 
 export class ObstacleManager {
     constructor(scene) {
         this.scene = scene;
-        this.group = scene.physics.add.group({ allowGravity: false});
-        this.elapsed = 0;
-        this.nextSpawn = SPAWN.OBSTACLE_START_MS;
+        this.group = scene.physics.add.group({ allowGravity: false });
+        this.distanceSinceSpawn = 0;
+        this.nextGap = OBSTACLE_GAP.START_GAP;
     }
 
-    update(delta, speed, distance) {
-        this.elapsed += delta;
+    update(delta, effectiveSpeed, baseSpeed) {
+        const dx = effectiveSpeed * (delta / 1000);
+        this.distanceSinceSpawn += dx;
 
-        if (this.elapsed >= this.nextSpawn) {
-            this.elapsed = 0;
-            this.nextSpawn = this.intervalFor(distance);
-            this.spawn();
+        if (this.distanceSinceSpawn >= this.nextGap) {
+            this.distanceSinceSpawn -= this.nextGap;
+            const spawnedWidth = this.spawnPattern(baseSpeed);
+            this.nextGap = this.computeNextGap(spawnedWidth, effectiveSpeed);
         }
 
-        this.moveAll(speed);
+        this.moveAll(effectiveSpeed);
         this.destroyOffscreen();
     }
 
-    intervalFor(distance) {
-        const progress = Phaser.Math.Clamp(distance / SPAWN.RAMP_DISTANCE, 0, 1);
+    computeNextGap(obstacleWidth, speed) {
+        const minGap =
+            obstacleWidth + speed * OBSTACLE_GAP.SPEED_FACTOR +
+            OBSTACLE_GAP.BASE;
 
-        return Phaser.Math.Linear(
-            SPAWN.OBSTACLE_START_MS,
-            SPAWN.OBSTACLE_MIN_MS,
-            progress,
+        return Phaser.Math.Between(
+            Math.round(minGap),
+            Math.round(minGap + OBSTACLE_GAP.MAX_EXTRA),
         );
     }
 
-    spawn() {
-        const kind = this.pickKind();
-        const spec = OBSTACLES[kind];
+    spawnPattern(baseSpeed) {
+        if (
+            baseSpeed >= OBSTACLE_TIERS.AERIAL_SPEED &&
+            Math.random() < OBSTACLE_TIERS.AERIAL_CHANCE
+        ) {
+            const y = Phaser.Utils.Array.GetRandom(OBSTACLE_TIERS.AERIAL_Y);
+            const aerial = this.createObstacle('pathogen', 0, y);
+            return aerial.width;
+        }
 
-        const obstacle = this.group.create(this.scene.scale.width + 60, spec.y, spec.key);
+        if (
+            baseSpeed >= OBSTACLE_TIERS.GROUP_SPEED &&
+            Math.random() < OBSTACLE_TIERS.GROUP_CHANCE
+        ) {
+            const count = Phaser.Math.Between(2, OBSTACLE_TIERS.GROUP_MAX_COUNT);
+            const kind = this.pickGroundKind();
+            let offsetX = 0;
+
+            for (let i = 0; i < count; i += 1) {
+                const spawned = this.createObstacle(kind, offsetX);
+                offsetX +=
+                    spawned.width * OBSTACLE_BODY.WIDTH_FACTOR +
+                    OBSTACLE_TIERS.GROUP_SPACING;
+            }
+
+            return offsetX;
+        }
+
+        const single = this.createObstacle(this.pickGroundKind(), 0);
+        return single.width;
+    }
+
+    createObstacle(kind, offsetX = 0, customY) {
+        const spec = OBSTACLES[kind];
+        const x = this.scene.scale.width + 60 + offsetX;
+        const y = customY ?? spec.y;
+
+        const obstacle = this.group.create(x, y, spec.key);
         obstacle.setData('kind', kind);
         obstacle.setDepth(5);
         obstacle.body.setSize(
             obstacle.width * OBSTACLE_BODY.WIDTH_FACTOR,
             obstacle.height,
         );
+
+        return obstacle;
     }
 
-    pickKind() {
+    pickGroundKind() {
         const roll = Math.random();
 
         if (roll < OBSTACLE_SPAWN.CLOT_CHANCE) {
             return 'clot';
-        }
-
-        if (roll < OBSTACLE_SPAWN.CLOT_CHANCE + OBSTACLE_SPAWN.PATHOGEN_CHANCE) {
-            return 'pathogen';
         }
 
         return 'atheroma';

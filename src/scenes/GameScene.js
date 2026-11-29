@@ -13,12 +13,12 @@ import {
   SCORE,
   VIGNETTE,
 } from '../config/constants.js';
+import { SpeedRamp } from '../systems/SpeedRamp.js';
 import { CollectibleManager } from '../entities/CollectibleManager.js';
 import { ObstacleManager } from '../entities/ObstacleManager.js';
 import { Player } from '../entities/Player.js';
 import { VitalSigns } from '../systems/VitalSigns.js';
 import { InputController } from '../systems/InputController.js';
-import { speedFor } from '../systems/SpeedRamp.js';
 import { PhysioState } from '../systems/PhysioState.js';
 import { HUD } from '../ui/HUD.js';
 import { MessageBanner } from '../ui/MessageBanner.js';
@@ -36,6 +36,7 @@ export class GameScene extends Phaser.Scene {
     this.invulnerableUntil = 0;
     this.vitals = new VitalSigns();
     this.physio = new PhysioState();
+    this.speedRamp = new SpeedRamp();
 
     this.createBackground();
     this.createGround();
@@ -79,7 +80,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   get currentSpeed() {
-    const base = speedFor(this.vitals.distance);
+    const base = this.speedRamp.currentSpeed;
     const boost = this.isBoosting ? GLUCOSE_BOOST.SPEED_FACTOR : 1;
 
     return base * this.physio.speedFactor * boost;
@@ -154,6 +155,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time, delta) {
     this.physio.update(delta);
+    this.speedRamp.update(delta);
 
     const speed = this.currentSpeed;
 
@@ -161,7 +163,7 @@ export class GameScene extends Phaser.Scene {
     this.vitals.update(delta, speed, this.physio, this.isBoosting);
 
     this.collectibles.update(delta, speed, this.vitals.distance);
-    this.obstacles.update(delta, speed, this.vitals.distance);
+    this.obstacles.update(delta, speed, this.speedRamp.currentSpeed);
     this.hud.update(this.vitals);
 
     this.player.setDucking(this.inputs.duckHeld);
